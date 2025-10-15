@@ -23,6 +23,8 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256), nullable=False)
     role = db.Column(db.String(20), default=Role.customer.value, nullable=False)
     name = db.Column(db.String(120))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     company_profile = db.relationship("CompanyProfile", backref="user", uselist=False)
     customer_profile = db.relationship("CustomerProfile", backref="user", uselist=False)
@@ -209,6 +211,9 @@ class Auction(db.Model):
     prize_type = db.Column(db.String(20), default=PrizeType.physical.value)  # Tipo de prêmio
     company_id = db.Column(db.Integer, db.ForeignKey("company_profile.id"))  # Empresa criadora
 
+    # Campos adicionais para API
+    min_bid_increment = db.Column(db.Float, default=1.0)  # Incremento mínimo por lance
+
     # Campos para compatibilidade com API (não mapeados no banco existente)
     # Estes são definidos como propriedades para evitar problemas com queries SQL
 
@@ -228,11 +233,15 @@ class Auction(db.Model):
         if not self.image_url:
             self.image_url = self.image_path
 
+        # Propriedades para compatibilidade com API
+        if not hasattr(self, 'min_bid_increment'):
+            self.min_bid_increment = 1.0  # Valor padrão
+
     @property
     def current_min_bid(self):
         """Retorna o lance mínimo atual (maior lance + incremento ou preço inicial)"""
         if not self.bids:
-            return max(self.min_bid_increment, self.starting_bid or 0)
+            return max(self.min_bid_increment, float(self.start_price_points or 0))
 
         highest_bid = max(self.bids, key=lambda bid: bid.amount)
         return highest_bid.amount + self.min_bid_increment
@@ -369,3 +378,17 @@ class Notification(db.Model):
     def get_unread_count(user_id: int) -> int:
         """Retorna contagem de notificações não lidas"""
         return Notification.query.filter_by(user_id=user_id, read=False).count()
+
+    @staticmethod
+    def cleanup_expired_notifications():
+        """Remove notificações expiradas (rodar periodicamente)"""
+        now = datetime.utcnow()
+        expired_count = Notification.query.filter(
+            Notification.expires_at < now
+        ).delete()
+
+        if expired_count > 0:
+            db.session.commit()
+            print(f"🧹 {expired_count} notificações expiradas removidas")
+
+        return expired_count

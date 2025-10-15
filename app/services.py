@@ -101,6 +101,13 @@ def place_bid(customer: CustomerProfile, auction: Auction, bid_amount: float):
     db.session.add_all([frozen_points, bid])
     db.session.commit()
 
+    # Notificar sobre o lance
+    try:
+        from .services_notifications import NotificationEvents
+        NotificationEvents.on_bid_placed(bid, auction)
+    except Exception as e:
+        print(f"Erro ao enviar notificação de lance: {e}")
+
     return bid
 
 
@@ -184,6 +191,14 @@ def finalize_auction(auction: Auction):
         auction.status = 'ended'
 
     db.session.commit()
+
+    # Notificar sobre finalização do leilão
+    try:
+        from .services_notifications import NotificationEvents
+        if winning_bid and winner_customer:
+            NotificationEvents.on_auction_won(winner_customer, auction)
+    except Exception as e:
+        print(f"Erro ao enviar notificação de finalização: {e}")
 
 
 def check_and_finalize_expired_auctions():
@@ -366,6 +381,13 @@ def redeem_point_token(customer: CustomerProfile, token_code: str):
     print(f"🔍 [DEBUG] Efetuando commit no banco...")
     db.session.commit()
 
+    # Notificar sobre resgate de token
+    try:
+        from .services_notifications import NotificationEvents
+        NotificationEvents.on_token_redeemed(customer, base_points, bonus_points)
+    except Exception as e:
+        print(f"Erro ao enviar notificação de token: {e}")
+
     print(f"✅ [DEBUG] ===== RESGATE CONCLUÍDO COM SUCESSO =====")
     print(f"✅ [DEBUG] Cliente: {customer.user.name}")
     print(f"✅ [DEBUG] Pontos do token: {base_points}")
@@ -509,5 +531,26 @@ def distribute_monthly_bonuses():
         
     except Exception as e:
         print(f"❌ Erro na distribuição de bônus mensais: {e}")
+        import traceback
+        traceback.print_exc()
+
+
+def cleanup_expired_notifications():
+    """Remove notificações expiradas (rodar periodicamente)"""
+    try:
+        from .models import Notification
+        now = datetime.utcnow()
+        expired_count = Notification.query.filter(
+            Notification.expires_at < now
+        ).delete()
+
+        if expired_count > 0:
+            db.session.commit()
+            print(f"🧹 {expired_count} notificações expiradas removidas")
+
+        return expired_count
+
+    except Exception as e:
+        print(f"❌ Erro na limpeza de notificações: {e}")
         import traceback
         traceback.print_exc()

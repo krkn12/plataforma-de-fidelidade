@@ -288,7 +288,11 @@ def create_app():
     from .api.admin import admin_api_bp
     from .api.payments import payments_api_bp
     from .api.subscription_plans import subscription_plans_api_bp
-    
+    from .api.notifications import notifications_api_bp
+    from .api.images import images_api_bp
+    from .api.reputation import reputation_api_bp
+    # from .api.analytics import analytics_api_bp  # Desabilitado temporariamente
+
     app.register_blueprint(auth_api_bp, url_prefix="/api/auth")
     app.register_blueprint(auctions_api_bp, url_prefix="/api/auctions")
     app.register_blueprint(companies_api_bp, url_prefix="/api/companies")
@@ -296,6 +300,10 @@ def create_app():
     app.register_blueprint(admin_api_bp, url_prefix="/api/admin")
     app.register_blueprint(payments_api_bp, url_prefix="/api/payments")
     app.register_blueprint(subscription_plans_api_bp, url_prefix="/api/subscription-plans")
+    app.register_blueprint(notifications_api_bp, url_prefix="/api/notifications")
+    app.register_blueprint(images_api_bp, url_prefix="/api/images")
+    app.register_blueprint(reputation_api_bp, url_prefix="/api/reputation")
+    # app.register_blueprint(analytics_api_bp, url_prefix="/api/analytics")  # Desabilitado temporariamente
     
     # Registrar rota de login fora do prefixo para o Flask-Login
     app.register_blueprint(auth_api_bp, name='auth_login')
@@ -308,5 +316,24 @@ def create_app():
     except Exception as e:
         print(f">>> Erro: Não foi possível iniciar o agendador: {e}")
         print("   Leilões expirados NÃO serão finalizados automaticamente!")
+
+    # Inicializar serviços avançados
+    try:
+        from .services_notifications import init_socketio, NotificationEvents
+        from .image_service import init_image_service
+
+        global socketio
+        socketio = init_socketio(app)
+
+        # Adicionar eventos de notificação aos modelos existentes
+        app.notification_events = NotificationEvents()
+
+        # Inicializar serviço de imagens
+        app.image_service = init_image_service(app)
+
+        print(">>> Sistema de notificações em tempo real ativado")
+        print(">>> Serviço de imagens ativado")
+    except Exception as e:
+        print(f">>> Aviso: Não foi possível iniciar alguns serviços avançados: {e}")
 
     return app

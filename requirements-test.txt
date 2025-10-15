@@ -1,0 +1,21 @@
+# Testes automatizados
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-flask>=1.2.0
+pytest-mock>=3.11.1
+pytest-asyncio>=0.21.1
+
+# Testes para API
+responses>=0.23.3
+httpx>=0.24.1
+
+# Coverage e qualidade de código
+coverage>=7.3.0
+black>=23.7.0
+isort>=5.12.0
+flake8>=6.0.0
+mypy>=1.5.1
+
+# Testes de integração
+faker>=19.3.0
+factory-boy>=3.3.0

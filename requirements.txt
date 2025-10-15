@@ -41,3 +41,6 @@ eventlet==0.33.3
 
 # Desenvolvimento e testes
 PyJWT==2.8.0
+
+# Validação de arquivos
+python-magic==0.4.27
