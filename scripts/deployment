@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""
+Script para preparar e facilitar deploy no Vercel
+"""
+import os
+import sys
+from pathlib import Path
+
+def prepare_for_vercel():
+    """Prepara o projeto para deploy no Vercel"""
+    print("🚀 Preparando projeto para deploy no Vercel...")
+
+    # Verificar arquivos necessários
+    required_files = [
+        'vercel.json',
+        'app.py',
+        'requirements-deploy.txt'
+    ]
+
+    missing_files = []
+    for file in required_files:
+        if not os.path.exists(file):
+            missing_files.append(file)
+
+    if missing_files:
+        print(f"❌ Arquivos faltando: {', '.join(missing_files)}")
+        print("Execute primeiro os comandos de organização do projeto")
+        return False
+
+    print("✅ Todos os arquivos necessários estão presentes")
+
+    # Verificar configurações críticas
+    print("\n🔍 Verificando configurações críticas...")
+
+    # Verificar se .env.example existe
+    if not os.path.exists('.env.example'):
+        print("❌ .env.example não encontrado!")
+        print("Crie o arquivo com as variáveis necessárias")
+        return False
+
+    # Verificar se requirements-deploy.txt tem as dependências corretas
+    with open('requirements-deploy.txt', 'r') as f:
+        requirements = f.read()
+
+    critical_deps = [
+        'Flask==3.0.0',
+        'psycopg2-binary==2.9.7',
+        'gunicorn==21.2.0'
+    ]
+
+    for dep in critical_deps:
+        if dep not in requirements:
+            print(f"❌ Dependência crítica faltando: {dep}")
+            return False
+
+    print("✅ Todas as dependências críticas estão presentes")
+
+    # Verificar estrutura do projeto
+    print("\n📁 Verificando estrutura do projeto...")
+
+    important_dirs = ['app', 'scripts', 'config']
+    for dir_name in important_dirs:
+        if not os.path.exists(dir_name):
+            print(f"❌ Diretório importante faltando: {dir_name}")
+            return False
+
+    print("✅ Estrutura do projeto está correta")
+
+    # Verificar app.py
+    with open('app.py', 'r') as f:
+        app_content = f.read()
+
+    if 'create_app' not in app_content:
+        print("❌ app.py não está configurado corretamente")
+        return False
+
+    print("✅ app.py está configurado corretamente")
+
+    return True
+
+def create_deployment_checklist():
+    """Cria checklist para deploy"""
+    checklist = """
+📋 CHECKLIST PRÉ-DEPLOY:
+
+✅ [ ] Arquivos criados:
+   - [ ] vercel.json
+   - [ ] app.py
+   - [ ] requirements-deploy.txt
+
+✅ [ ] Configurações de ambiente no Vercel:
+   - [ ] SECRET_KEY (mínimo 32 caracteres)
+   - [ ] ENCRYPTION_SECRET (mínimo 32 caracteres)
+   - [ ] ENCRYPTION_SALT (mínimo 16 caracteres)
+   - [ ] DATABASE_URL (PostgreSQL/Supabase)
+
+✅ [ ] Banco de dados:
+   - [ ] Supabase configurado
+   - [ ] Tabelas criadas com scripts/setup_supabase_tables.py
+   - [ ] Conexão testada com scripts/testar_supabase.py
+
+✅ [ ] Mercado Pago (opcional):
+   - [ ] Credenciais de produção
+   - [ ] Webhooks configurados
+
+✅ [ ] Domínio personalizado (opcional):
+   - [ ] Configurado no Vercel
+   - [ ] DNS apontando para Vercel
+
+COMANDOS PARA DEPLOY:
+====================
+# 1. Instalar Vercel CLI:
+npm i -g vercel
+
+# 2. Login:
+vercel login
+
+# 3. Deploy:
+vercel --prod
+
+# 4. Para atualizações:
+vercel --prod
+
+URLS APÓS DEPLOY:
+=================
+Backend: https://seu-backend.vercel.app
+Frontend: https://seu-frontend.vercel.app
+"""
+    print(checklist)
+
+def main():
+    """Função principal"""
+    print("🎯 Deploy Plataforma de Fidelidade - Vercel")
+    print("=" * 50)
+
+    if prepare_for_vercel():
+        print("\n✅ Projeto pronto para deploy!")
+        create_deployment_checklist()
+
+        print("\n🚀 COMANDOS DE DEPLOY:")
+        print("=" * 30)
+        print("# Instalar Vercel CLI:")
+        print("npm i -g vercel")
+        print()
+        print("# Login no Vercel:")
+        print("vercel login")
+        print()
+        print("# Deploy inicial:")
+        print("vercel --prod")
+        print()
+        print("# Deploy de atualizações:")
+        print("git add .")
+        print("git commit -m 'update: preparar para producao'")
+        print("git push origin main")
+        print("vercel --prod")
+    else:
+        print("\n❌ Corrija os problemas acima antes de fazer deploy")
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""
+Script para criar tabelas do banco de dados
+Compatível com a migração Stripe → Mercado Pago
+"""
+import os
+import sys
+from app import create_app
+
+def create_tables():
+    """Cria todas as tabelas do banco de dados"""
+    try:
+        print("🔧 Criando tabelas do banco de dados...")
+
+        app = create_app()
+
+        with app.app_context():
+            # Importar modelos após contexto da app
+            from app.models import db
+            from app.models_subscription import db as subscription_db
+
+            print("📊 Criando tabelas principais...")
+            db.create_all()
+
+            print("📊 Criando tabelas de assinatura...")
+            subscription_db.create_all()
+
+            print("✅ Tabelas criadas com sucesso!")
+
+            # Verificar se há dados existentes
+            from app.models import User, CompanyProfile, CustomerProfile
+            from app.models_subscription import SubscriptionPlan
+
+            users_count = User.query.count()
+            companies_count = CompanyProfile.query.count()
+            customers_count = CustomerProfile.query.count()
+            plans_count = SubscriptionPlan.query.count()
+
+            print("📈 Status do banco de dados:")
+            print(f"   👥 Usuários: {users_count}")
+            print(f"   🏢 Empresas: {companies_count}")
+            print(f"   👤 Clientes: {customers_count}")
+            print(f"   📋 Planos: {plans_count}")
+
+            # Criar planos padrão se não existirem
+            if plans_count == 0:
+                print("🎯 Criando planos de assinatura padrão...")
+                from .seed_plans import create_default_plans
+                create_default_plans()
+                print("✅ Planos padrão criados!")
+
+            # Criar admin se não existir
+            admin = User.query.filter_by(email="admin@local").first()
+            if not admin:
+                print("👑 Criando usuário admin padrão...")
+                from .seed_admin import create_admin_user
+                create_admin_user()
+                print("✅ Admin padrão criado!")
+
+            print("🎉 Banco de dados configurado com sucesso!")
+            return True
+
+    except Exception as e:
+        print(f"❌ Erro ao criar tabelas: {e}")
+        import traceback
+        traceback.print_exc()
+        return False
+
+if __name__ == "__main__":
+    success = create_tables()
+    if success:
+        print("\n🚀 Sistema pronto para uso!")
+        print("💡 Para iniciar: python run.py")
+    else:
+        print("\n⚠️ Problemas na configuração do banco")
+        print("🔧 Verifique as configurações e tente novamente")
+        sys.exit(1)
